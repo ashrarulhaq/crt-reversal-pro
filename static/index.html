@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRT Reversal PRO</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0e17;--bg2:#111827;--bg3:#1a2234;--bg4:#243049;
+  --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+  --accent:#3b82f6;--accent2:#60a5fa;--accent-dim:rgba(59,130,246,.12);
+  --green:#22c55e;--green-dim:rgba(34,197,94,.12);
+  --red:#ef4444;--red-dim:rgba(239,68,68,.12);
+  --yellow:#eab308;--yellow-dim:rgba(234,179,8,.12);
+  --orange:#f97316;
+  --border:#1e293b;--border2:#334155;
+  --radius:12px;--radius-sm:8px;
+  --shadow:0 4px 24px rgba(0,0,0,.3);
+  --transition:all .2s ease;
+}
+html{font-size:14px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+a{color:var(--accent2);text-decoration:none}
+input,select,button,textarea{font-family:inherit;font-size:inherit}
+
+/* Layout */
+.app{display:grid;grid-template-columns:240px 1fr;grid-template-rows:56px 1fr;min-height:100vh}
+
+/* Topbar */
+.topbar{grid-column:1/-1;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:10}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.topbar-logo{font-size:1.25rem;font-weight:700;letter-spacing:-.5px}
+.topbar-logo span{color:var(--accent2)}
+.topbar-badge{font-size:.7rem;background:var(--accent-dim);color:var(--accent2);padding:2px 8px;border-radius:20px;font-weight:600}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.status-pill{display:flex;align-items:center;gap:6px;font-size:.8rem;padding:4px 12px;border-radius:20px;font-weight:500}
+.status-pill.ok{background:var(--green-dim);color:var(--green)}
+.status-pill.err{background:var(--red-dim);color:var(--red)}
+.status-pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Sidebar */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.nav-label{font-size:.65rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--text3);padding:16px 12px 6px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text2);transition:var(--transition);font-weight:500;font-size:.9rem;border:1px solid transparent}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--accent-dim);color:var(--accent2);border-color:rgba(59,130,246,.2)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;opacity:.7}
+.nav-item.active svg{opacity:1}
+.sidebar-spacer{flex:1}
+.sidebar-footer{padding:12px;font-size:.75rem;color:var(--text3);text-align:center;border-top:1px solid var(--border);margin-top:8px}
+
+/* Main content */
+.main{padding:24px;overflow-y:auto;background:var(--bg)}
+.page{display:none}
+.page.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-size:1rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-title svg{width:18px;height:18px;color:var(--accent2)}
+.card-subtitle{font-size:.8rem;color:var(--text3);margin-top:2px}
+
+/* Grid layouts */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;transition:var(--transition)}
+.stat-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+.stat-label{font-size:.75rem;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.stat-value{font-size:1.4rem;font-weight:700;line-height:1.2}
+.stat-value.green{color:var(--green)}.stat-value.red{color:var(--red)}.stat-value.yellow{color:var(--yellow)}
+.stat-sub{font-size:.75rem;color:var(--text3);margin-top:4px}
+
+/* Forms */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:.8rem;color:var(--text2);font-weight:500}
+.form-group input,.form-group select{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:var(--radius-sm);outline:none;transition:var(--transition)}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+.form-group select{cursor:pointer}
+.form-group select option{background:var(--bg2)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:var(--radius-sm);font-weight:600;font-size:.85rem;border:1px solid transparent;cursor:pointer;transition:var(--transition);white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent2)}
+.btn-success{background:var(--green);color:#fff}
+.btn-success:hover{opacity:.9}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{opacity:.9}
+.btn-outline{background:transparent;border-color:var(--border2);color:var(--text2)}
+.btn-outline:hover{background:var(--bg3);color:var(--text);border-color:var(--text3)}
+.btn-sm{padding:6px 14px;font-size:.8rem}
+.btn-icon{width:32px;height:32px;padding:0;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.btn-icon svg{width:16px;height:16px}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Toggle */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.toggle-row:last-child{border:none}
+.toggle-info{display:flex;flex-direction:column;gap:2px}
+.toggle-label{font-weight:500}
+.toggle-desc{font-size:.8rem;color:var(--text3)}
+.toggle{position:relative;width:44px;height:24px;cursor:pointer;flex-shrink:0}
+.toggle input{display:none}
+.toggle-track{position:absolute;inset:0;background:var(--bg4);border-radius:12px;transition:var(--transition)}
+.toggle input:checked+.toggle-track{background:var(--green)}
+.toggle-thumb{position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:var(--transition);pointer-events:none}
+.toggle input:checked~.toggle-thumb{transform:translateX(20px)}
+
+/* Symbols */
+.symbol-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;font-size:.85rem;font-weight:500;transition:var(--transition)}
+.symbol-chip:hover{border-color:var(--red);background:var(--red-dim)}
+.symbol-chip .remove{cursor:pointer;opacity:.5;transition:var(--transition);display:flex}
+.symbol-chip .remove:hover{opacity:1}
+.symbol-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.symbol-add{display:flex;gap:8px;max-width:360px}
+.symbol-add input{flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:var(--radius-sm);outline:none;text-transform:uppercase}
+.symbol-add input:focus{border-color:var(--accent)}
+
+/* Signals table */
+.signal-table{width:100%;border-collapse:collapse}
+.signal-table th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.8px;color:var(--text3);padding:10px 12px;border-bottom:1px solid var(--border);font-weight:600}
+.signal-table td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:.85rem;vertical-align:middle}
+.signal-table tbody tr{transition:var(--transition)}
+.signal-table tbody tr:hover{background:var(--bg3)}
+.dir-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-weight:600;font-size:.8rem}
+.dir-badge.buy{background:var(--green-dim);color:var(--green)}
+.dir-badge.sell{background:var(--red-dim);color:var(--red)}
+.empty-state{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:.3}
+.empty-state p{font-size:.9rem}
+
+/* Toast */
+.toast-container{position:fixed;top:68px;right:24px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:var(--radius-sm);font-size:.85rem;font-weight:500;animation:slideIn .3s ease;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);max-width:380px}
+.toast.success{background:#065f46;color:#6ee7b7;border:1px solid #059669}
+.toast.error{background:#7f1d1d;color:#fca5a5;border:1px solid #dc2626}
+.toast.info{background:#1e3a5f;color:#93c5fd;border:1px solid #3b82f6}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)}
+
+/* Responsive */
+@media(max-width:768px){
+  .app{grid-template-columns:1fr;grid-template-rows:56px auto 1fr}
+  .sidebar{flex-direction:row;overflow-x:auto;padding:8px;gap:4px;border-right:none;border-bottom:1px solid var(--border)}
+  .nav-label{display:none}
+  .nav-item{white-space:nowrap;padding:8px 12px;font-size:.8rem}
+  .sidebar-spacer,.sidebar-footer{display:none}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .form-grid{grid-template-columns:1fr}
+}
+
+/* Strategy card accent borders */
+.card.accent-green{border-left:3px solid var(--green)}
+.card.accent-blue{border-left:3px solid var(--accent)}
+.card.accent-yellow{border-left:3px solid var(--yellow)}
+.card.accent-orange{border-left:3px solid var(--orange)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Topbar -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">CRT <span>Reversal PRO</span></div>
+    <div class="topbar-badge" id="env-badge">MAINNET</div>
+  </div>
+  <div class="topbar-right">
+    <div class="status-pill" id="scanner-pill"><span class="dot"></span><span id="scanner-text">Scanner</span></div>
+    <div class="status-pill" id="bybit-pill"><span class="dot"></span><span id="bybit-text">Bybit</span></div>
+  </div>
+</header>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="nav-label">Main</div>
+  <div class="nav-item active" data-page="overview" onclick="showPage('overview')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Overview
+  </div>
+  <div class="nav-item" data-page="symbols" onclick="showPage('symbols')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h7"/></svg>
+    Symbols
+  </div>
+  <div class="nav-item" data-page="signals" onclick="showPage('signals')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Signals
+  </div>
+  <div class="nav-label">Settings</div>
+  <div class="nav-item" data-page="strategy" onclick="showPage('strategy')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+    Strategy
+  </div>
+  <div class="nav-item" data-page="autotrade" onclick="showPage('autotrade')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    Auto Trade
+  </div>
+  <div class="sidebar-spacer"></div>
+  <div class="sidebar-footer">CRT Reversal PRO Dashboard</div>
+</nav>
+
+<!-- Main -->
+<main class="main">
+
+  <!-- Overview -->
+  <div class="page active" id="page-overview">
+    <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px">Dashboard Overview</h2>
+    <div class="stats-grid" id="stats-grid"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card accent-blue">
+        <div class="card-header">
+          <div>
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+              Recent Signals
+            </div>
+            <div class="card-subtitle">Latest CRT reversal detections</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="showPage('signals')">View All</button>
+        </div>
+        <div id="recent-signals"></div>
+      </div>
+      <div class="card accent-green">
+        <div class="card-header">
+          <div>
+            <div class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              Quick Actions
+            </div>
+            <div class="card-subtitle">Common operations</div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-primary" onclick="triggerScan()" id="scan-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            Run Scan Now
+          </button>
+          <button class="btn btn-outline" onclick="showPage('symbols')">Manage Symbols</button>
+          <button class="btn btn-outline" onclick="showPage('strategy')">Configure Strategy</button>
+          <button class="btn btn-outline" onclick="showPage('autotrade')">Auto Trade Settings</button>
+          <button class="btn btn-outline" onclick="refreshBalance()" id="balance-btn">Refresh Balance</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Symbols -->
+  <div class="page" id="page-symbols">
+    <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px">Symbol Management</h2>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Active Symbols</div>
+          <div class="card-subtitle">Click a symbol to remove it</div>
+        </div>
+      </div>
+      <div class="symbol-list" id="symbol-list"></div>
+      <div class="symbol-add">
+        <input type="text" id="symbol-input" placeholder="Add symbol (e.g. DOGE-USD)" onkeydown="if(event.key==='Enter')addSymbol()">
+        <button class="btn btn-primary" onclick="addSymbol()">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Presets</div>
+          <div class="card-subtitle">Quick-load common symbol sets</div>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-outline btn-sm" onclick="loadPreset('crypto')">Crypto (5)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadPreset('stocks')">US Stocks (5)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadPreset('forex')">Forex (3)</button>
+        <button class="btn btn-outline btn-sm" onclick="loadPreset('all')">All Default (13)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Signals -->
+  <div class="page" id="page-signals">
+    <div class="card-header" style="margin-bottom:20px">
+      <div>
+        <h2 style="font-size:1.3rem;font-weight:700">Signal History</h2>
+        <div class="card-subtitle">All detected CRT reversal signals</div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary btn-sm" onclick="triggerScan()" id="scan-btn2">Scan Now</button>
+        <button class="btn btn-outline btn-sm" onclick="loadSignals()">Refresh</button>
+      </div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div id="signals-table-wrap"></div>
+    </div>
+  </div>
+
+  <!-- Strategy -->
+  <div class="page" id="page-strategy">
+    <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px">Strategy Configuration</h2>
+    <div class="card accent-blue">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Data Settings</div>
+          <div class="card-subtitle">Timeframe and lookback configuration</div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Timeframe</label>
+          <select id="cfg-timeframe">
+            <option value="1m">1 Minute</option>
+            <option value="5m">5 Minutes</option>
+            <option value="15m">15 Minutes</option>
+            <option value="1h" selected>1 Hour</option>
+            <option value="1d">1 Day</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Lookback Period</label>
+          <select id="cfg-lookback">
+            <option value="1d">1 Day</option>
+            <option value="5d" selected>5 Days</option>
+            <option value="1mo">1 Month</option>
+            <option value="3mo">3 Months</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Scan Interval (seconds)</label>
+          <input type="number" id="cfg-scan-interval" value="300" min="30" max="3600">
+        </div>
+      </div>
+    </div>
+    <div class="card accent-yellow">
+      <div class="card-header">
+        <div>
+          <div class="card-title">SuperTrend</div>
+          <div class="card-subtitle">ATR-based trend filter parameters</div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>ATR Period</label>
+          <input type="number" id="cfg-st-atr" value="10" min="1" max="50">
+        </div>
+        <div class="form-group">
+          <label>Factor</label>
+          <input type="number" id="cfg-st-factor" value="2.0" min="0.5" max="10" step="0.1">
+        </div>
+      </div>
+    </div>
+    <div class="card accent-green">
+      <div class="card-header">
+        <div>
+          <div class="card-title">EMA</div>
+          <div class="card-subtitle">Exponential moving average lengths</div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Fast EMA</label>
+          <input type="number" id="cfg-ema-fast" value="9" min="1" max="100">
+        </div>
+        <div class="form-group">
+          <label>Slow EMA</label>
+          <input type="number" id="cfg-ema-slow" value="21" min="1" max="200">
+        </div>
+      </div>
+    </div>
+    <div class="card accent-orange">
+      <div class="card-header">
+        <div>
+          <div class="card-title">CRT Pattern</div>
+          <div class="card-subtitle">Mother candle and take-profit settings</div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Min Body Ratio (%)</label>
+          <input type="number" id="cfg-body-ratio" value="60" min="10" max="100" step="5">
+        </div>
+        <div class="form-group">
+          <label>TP1 Risk-Reward</label>
+          <input type="number" id="cfg-tp1" value="2.0" min="0.5" max="10" step="0.5">
+        </div>
+        <div class="form-group">
+          <label>TP2 Risk-Reward</label>
+          <input type="number" id="cfg-tp2" value="4.0" min="1" max="20" step="0.5">
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:8px">
+      <button class="btn btn-primary" onclick="saveStrategy()">Save Strategy Settings</button>
+    </div>
+  </div>
+
+  <!-- Auto Trade -->
+  <div class="page" id="page-autotrade">
+    <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px">Auto Trade Settings</h2>
+    <div class="card accent-green">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Account Type</div>
+          <div class="card-subtitle">Choose between demo (testnet) or real (mainnet) trading</div>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-label">Demo Mode (Testnet)</div>
+          <div class="toggle-desc">Trade with virtual funds on Bybit testnet - no real money at risk</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="cfg-demo-mode" onchange="saveAccountType()">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div id="account-type-indicator" style="margin-top:12px;padding:10px 14px;border-radius:8px;font-weight:600;font-size:.85rem"></div>
+    </div>
+    <div class="card accent-green">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Connection</div>
+          <div class="card-subtitle">Bybit OAuth status</div>
+        </div>
+      </div>
+      <div id="connection-status" style="padding:8px 0"></div>
+    </div>
+    <div class="card accent-blue">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Trade Execution</div>
+          <div class="card-subtitle">Configure automatic order placement</div>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <div class="toggle-label">Auto Trade</div>
+          <div class="toggle-desc">Automatically execute trades on CRT signals</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="cfg-auto-trade" onchange="saveAutoTrade()">
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+      <div class="form-grid" style="margin-top:16px">
+        <div class="form-group">
+          <label>Category</label>
+          <select id="cfg-category">
+            <option value="linear">Linear (Futures)</option>
+            <option value="spot">Spot</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Leverage</label>
+          <input type="number" id="cfg-leverage" value="5" min="1" max="100">
+        </div>
+        <div class="form-group">
+          <label>Order Size (USDT)</label>
+          <input type="number" id="cfg-qty" value="50" min="1" max="100000">
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:8px">
+      <button class="btn btn-primary" onclick="saveAutoTrade()">Save Trade Settings</button>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+const API = '';
+let refreshTimer = null;
+
+// ── Navigation ──
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelector(`.nav-item[data-page="${id}"]`).classList.add('active');
+  if (id === 'signals') loadSignals();
+  if (id === 'symbols') loadSymbols();
+  if (id === 'strategy') loadConfig();
+  if (id === 'autotrade') { loadConfig(); loadConnectionStatus(); }
+}
+
+// ── Toast ──
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ── API helpers ──
+async function api(path, opts = {}) {
+  try {
+    const res = await fetch(API + path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts,
+    });
+    return await res.json();
+  } catch (e) {
+    toast('Network error: ' + e.message, 'error');
+    throw e;
+  }
+}
+
+// ── Status ──
+async function loadStatus() {
+  const s = await api('/api/status');
+  // Topbar pills
+  const bybitPill = document.getElementById('bybit-pill');
+  const bybitText = document.getElementById('bybit-text');
+  bybitPill.className = 'status-pill ' + (s.connected ? 'ok' : 'err');
+  bybitText.textContent = s.connected ? 'Bybit Connected' : 'Bybit Disconnected';
+
+  const scanPill = document.getElementById('scanner-pill');
+  const scanText = document.getElementById('scanner-text');
+  scanPill.className = 'status-pill ' + (s.scanner_running ? 'ok' : 'err');
+  scanText.textContent = s.scanner_running ? 'Scanner Active' : 'Scanner Idle';
+
+  document.getElementById('env-badge').textContent = s.environment.toUpperCase();
+
+  // Overview stats
+  const grid = document.getElementById('stats-grid');
+  grid.innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Symbols</div>
+      <div class="stat-value">${s.symbols_count}</div>
+      <div class="stat-sub">Being monitored</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Timeframe</div>
+      <div class="stat-value">${s.timeframe}</div>
+      <div class="stat-sub">Lookback: ${s.lookback_period}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Scan Interval</div>
+      <div class="stat-value">${s.scan_interval}s</div>
+      <div class="stat-sub">${Math.round(s.scan_interval / 60)} min</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Signals Found</div>
+      <div class="stat-value ${s.signal_count > 0 ? 'green' : ''}">${s.signal_count}</div>
+      <div class="stat-sub">Total detected</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bybit</div>
+      <div class="stat-value ${s.connected ? 'green' : 'red'}">${s.connected ? 'Online' : 'Offline'}</div>
+      <div class="stat-sub">${s.environment === 'testnet' ? 'Demo (Testnet)' : 'Real (Mainnet)'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Auto Trade</div>
+      <div class="stat-value ${s.auto_trade ? 'green' : 'yellow'}">${s.auto_trade ? 'Active' : 'Off'}</div>
+      <div class="stat-sub">${s.auto_trade ? s.auto_trade_leverage + 'x leverage' : 'Disabled'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Last Scan</div>
+      <div class="stat-value" style="font-size:1rem">${s.last_scan_time ? new Date(s.last_scan_time).toLocaleTimeString() : 'Never'}</div>
+      <div class="stat-sub">${s.last_scan_time ? new Date(s.last_scan_time).toLocaleDateString() : ''}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">SuperTrend</div>
+      <div class="stat-value">${s.supertrend_atr_period}/${s.supertrend_factor}</div>
+      <div class="stat-sub">ATR/Factor</div>
+    </div>
+  `;
+
+  // Recent signals mini-table
+  const data = await api('/api/signals?limit=5');
+  const rs = document.getElementById('recent-signals');
+  if (data.signals.length === 0) {
+    rs.innerHTML = '<div class="empty-state"><p>No signals yet. Run a scan to detect CRT patterns.</p></div>';
+  } else {
+    rs.innerHTML = `<table class="signal-table"><thead><tr><th>Symbol</th><th>Dir</th><th>Entry</th><th>Time</th></tr></thead><tbody>${
+      data.signals.map(s => `<tr>
+        <td><strong>${s.symbol}</strong></td>
+        <td><span class="dir-badge ${s.direction === 'BUY' ? 'buy' : 'sell'}">${s.direction === 'BUY' ? 'LONG' : 'SHORT'}</span></td>
+        <td>${s.entry}</td>
+        <td style="color:var(--text3);font-size:.8rem">${s.timestamp ? new Date(s.timestamp).toLocaleString() : '-'}</td>
+      </tr>`).join('')
+    }</tbody></table>`;
+  }
+}
+
+// ── Symbols ──
+async function loadSymbols() {
+  const data = await api('/api/symbols');
+  const list = document.getElementById('symbol-list');
+  list.innerHTML = data.symbols.map(s =>
+    `<span class="symbol-chip" onclick="removeSymbol('${s}')">${s}<span class="remove"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M18 6L6 18M6 6l12 12"/></svg></span></span>`
+  ).join('');
+}
+
+async function addSymbol() {
+  const input = document.getElementById('symbol-input');
+  const val = input.value.trim();
+  if (!val) return;
+  await api('/api/symbols/add', { method: 'POST', body: JSON.stringify({ symbol: val }) });
+  input.value = '';
+  loadSymbols();
+  loadStatus();
+  toast('Symbol added: ' + val.toUpperCase(), 'success');
+}
+
+async function removeSymbol(sym) {
+  await api('/api/symbols/remove', { method: 'POST', body: JSON.stringify({ symbol: sym }) });
+  loadSymbols();
+  loadStatus();
+  toast('Removed: ' + sym, 'info');
+}
+
+const presets = {
+  crypto: ['BTC-USD','ETH-USD','SOL-USD','BNB-USD','XRP-USD'],
+  stocks: ['AAPL','TSLA','NVDA','MSFT','AMZN'],
+  forex: ['EURUSD=X','GBPUSD=X','JPY=X'],
+  all: ['BTC-USD','ETH-USD','SOL-USD','BNB-USD','XRP-USD','AAPL','TSLA','NVDA','MSFT','AMZN','EURUSD=X','GBPUSD=X','JPY=X'],
+};
+
+async function loadPreset(name) {
+  await api('/api/symbols', { method: 'POST', body: JSON.stringify({ symbols: presets[name] }) });
+  loadSymbols();
+  loadStatus();
+  toast('Loaded ' + name + ' preset', 'success');
+}
+
+// ── Signals ──
+async function loadSignals() {
+  const data = await api('/api/signals?limit=100');
+  const wrap = document.getElementById('signals-table-wrap');
+  if (data.signals.length === 0) {
+    wrap.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/><p>No signals detected yet.</p><p style="font-size:.8rem;margin-top:4px">Run a scan or wait for the background scanner.</p></div>';
+    return;
+  }
+  wrap.innerHTML = `<table class="signal-table"><thead><tr><th>Symbol</th><th>Direction</th><th>Entry</th><th>Stop Loss</th><th>TP1</th><th>TP2</th><th>Mother H/L</th><th>Time</th></tr></thead><tbody>${
+    data.signals.reverse().map(s => `<tr>
+      <td><strong>${s.symbol}</strong></td>
+      <td><span class="dir-badge ${s.direction === 'BUY' ? 'buy' : 'sell'}">${s.direction === 'BUY' ? 'LONG' : 'SHORT'}</span></td>
+      <td>${s.entry}</td>
+      <td style="color:var(--red)">${s.sl}</td>
+      <td style="color:var(--green)">${s.tp1}</td>
+      <td style="color:var(--green)">${s.tp2}</td>
+      <td style="color:var(--text3);font-size:.8rem">${s.mother_high} / ${s.mother_low}</td>
+      <td style="color:var(--text3);font-size:.8rem">${s.timestamp ? new Date(s.timestamp).toLocaleString() : '-'}</td>
+    </tr>`).join('')
+  }</tbody></table>`;
+}
+
+// ── Scan ──
+async function triggerScan() {
+  try {
+    const r = await api('/api/scan', { method: 'POST' });
+    if (r.error) { toast(r.error, 'error'); return; }
+    toast('Scan started...', 'info');
+    // Poll for completion
+    let attempts = 0;
+    const poll = setInterval(async () => {
+      attempts++;
+      const s = await api('/api/status');
+      if (!s.scanner_running || attempts > 60) {
+        clearInterval(poll);
+        loadStatus();
+        toast('Scan complete! ' + s.signal_count + ' signals found.', 'success');
+      }
+    }, 2000);
+  } catch (e) { /* handled */ }
+}
+
+// ── Config ──
+async function loadConfig() {
+  const c = await api('/api/config');
+  document.getElementById('cfg-timeframe').value = c.timeframe;
+  document.getElementById('cfg-lookback').value = c.lookback_period;
+  document.getElementById('cfg-scan-interval').value = c.scan_interval;
+  document.getElementById('cfg-st-atr').value = c.supertrend_atr_period;
+  document.getElementById('cfg-st-factor').value = c.supertrend_factor;
+  document.getElementById('cfg-ema-fast').value = c.ema_fast;
+  document.getElementById('cfg-ema-slow').value = c.ema_slow;
+  document.getElementById('cfg-body-ratio').value = c.body_ratio_min;
+  document.getElementById('cfg-tp1').value = c.tp1_rr;
+  document.getElementById('cfg-tp2').value = c.tp2_rr;
+  document.getElementById('cfg-auto-trade').checked = c.auto_trade_enabled;
+  document.getElementById('cfg-category').value = c.auto_trade_category;
+  document.getElementById('cfg-leverage').value = c.auto_trade_leverage;
+  document.getElementById('cfg-qty').value = c.auto_trade_qty_usdt;
+  
+  // Account type
+  const isDemo = c.bybit_env === 'testnet';
+  document.getElementById('cfg-demo-mode').checked = isDemo;
+  updateAccountTypeIndicator(isDemo);
+}
+
+async function saveStrategy() {
+  await api('/api/config', {
+    method: 'POST',
+    body: JSON.stringify({
+      timeframe: document.getElementById('cfg-timeframe').value,
+      lookback_period: document.getElementById('cfg-lookback').value,
+      scan_interval: parseInt(document.getElementById('cfg-scan-interval').value),
+      supertrend_atr_period: parseInt(document.getElementById('cfg-st-atr').value),
+      supertrend_factor: parseFloat(document.getElementById('cfg-st-factor').value),
+      ema_fast: parseInt(document.getElementById('cfg-ema-fast').value),
+      ema_slow: parseInt(document.getElementById('cfg-ema-slow').value),
+      body_ratio_min: parseFloat(document.getElementById('cfg-body-ratio').value),
+      tp1_rr: parseFloat(document.getElementById('cfg-tp1').value),
+      tp2_rr: parseFloat(document.getElementById('cfg-tp2').value),
+    }),
+  });
+  loadStatus();
+  toast('Strategy settings saved!', 'success');
+}
+
+async function saveAutoTrade() {
+  await api('/api/config', {
+    method: 'POST',
+    body: JSON.stringify({
+      auto_trade_enabled: document.getElementById('cfg-auto-trade').checked,
+      auto_trade_category: document.getElementById('cfg-category').value,
+      auto_trade_leverage: parseInt(document.getElementById('cfg-leverage').value),
+      auto_trade_qty_usdt: parseFloat(document.getElementById('cfg-qty').value),
+    }),
+  });
+  loadStatus();
+  toast('Auto trade settings saved!', 'success');
+}
+
+async function saveAccountType() {
+  const isDemo = document.getElementById('cfg-demo-mode').checked;
+  const env = isDemo ? 'testnet' : 'mainnet';
+  await api('/api/config', {
+    method: 'POST',
+    body: JSON.stringify({ bybit_env: env }),
+  });
+  updateAccountTypeIndicator(isDemo);
+  loadStatus();
+  toast(isDemo ? 'Switched to Demo (Testnet)' : 'Switched to Real (Mainnet)', 'success');
+}
+
+function updateAccountTypeIndicator(isDemo) {
+  const el = document.getElementById('account-type-indicator');
+  if (isDemo) {
+    el.style.background = 'var(--yellow-dim)';
+    el.style.color = 'var(--yellow)';
+    el.textContent = 'DEMO MODE — Trading on testnet with virtual funds';
+  } else {
+    el.style.background = 'var(--red-dim)';
+    el.style.color = 'var(--red)';
+    el.textContent = 'REAL MODE — Trading on mainnet with real funds';
+  }
+}
+
+// ── Connection ──
+async function loadConnectionStatus() {
+  const s = await api('/api/status');
+  const el = document.getElementById('connection-status');
+  if (s.connected) {
+    el.innerHTML = '<div class="status-pill ok" style="display:inline-flex"><span class="dot"></span>Connected to Bybit</div>';
+  } else {
+    el.innerHTML = '<div class="status-pill err" style="display:inline-flex"><span class="dot"></span>Not Connected</div><p style="color:var(--text3);font-size:.85rem;margin-top:8px">Use the Telegram bot\'s /connect command to authorize via OAuth.</p>';
+  }
+}
+
+async function refreshBalance() {
+  try {
+    const r = await api('/api/balance');
+    if (r.error) { toast(r.error, 'error'); return; }
+    toast(`Balance: $${r.usdt_balance?.toFixed(2) || '0'} USDT`, 'success');
+  } catch (e) { /* handled */ }
+}
+
+// ── Init ──
+async function init() {
+  await loadStatus();
+  refreshTimer = setInterval(loadStatus, 15000);
+}
+init();
+</script>
+</body>
+</html>
